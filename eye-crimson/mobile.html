@@ -322,7 +322,9 @@
           return 1 - 0.94 * close;
         }
 
-        var IRIS_R = 0.42;
+        // iris base disc: kept modest (0.35) so that when the eye
+        // turns, the disc stops swallowing the sclera and its veins
+        var IRIS_R = 0.35;
 
         function render(now) {
           var t = now / 1000;
@@ -356,7 +358,7 @@
             targetScale = 1.02 + 0.05 * Math.sin(t * 0.5);
           }
           pupilScale += (targetScale - pupilScale) * 0.06;
-          var pupilR = Math.min(0.23 * pupilScale, IRIS_R - 0.09);
+          var pupilR = Math.min(0.20 * pupilScale, IRIS_R - 0.09);
 
           // --- blink scheduling ---
           if (t > nextBlink) {
@@ -479,7 +481,7 @@
                   var vx = ex - veinOx, vy = ey - veinOy;
                   var vein = Math.pow(0.5 + 0.5 * Math.sin(vx * 8 + Math.sin(vy * 13) * 2.4 + 1.3), 10)
                            + Math.pow(0.5 + 0.5 * Math.sin(vy * 16 - vx * 5 + 0.7), 14);
-                  if (vein > 0.85 && Math.abs(ex) > 0.45) { b = 0.16 + 0.30 * vein; pal = PAL_RED; }
+                  if (vein > 0.85 && Math.abs(ex) > 0.30) { b = 0.16 + 0.30 * vein; pal = PAL_RED; }
                 }
 
                 // shadow the upper lid casts over ball, iris and all:
