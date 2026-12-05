@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Eye - Crimson</title>
+    <style>
+      :root {
+        --ink: #ffb9c2;
+        --ink-dim: #c97a86;
+        --accent: #ff2e4d;
+        --panel: rgba(16, 3, 6, 0.72);
+        --panel-line: rgba(255, 46, 77, 0.28);
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: #030102;
+        color: var(--ink);
+        font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        overflow: hidden;
+      }
+      #stage {
+        position: fixed;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: crosshair;
+        touch-action: none;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(ellipse 90% 80% at 50% 46%, transparent 55%, rgba(0,0,0,0.55) 100%);
+      }
+      .caption {
+        position: fixed;
+        top: max(14px, env(safe-area-inset-top));
+        left: 18px;
+        pointer-events: none;
+        user-select: none;
+      }
+      .caption h1 {
+        margin: 0;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.35em;
+        color: var(--ink);
+        text-shadow: 0 0 14px rgba(255, 46, 77, 0.55);
+      }
+      .caption p {
+        margin: 6px 0 0;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        color: var(--ink-dim);
+      }
+      .readout {
+        position: fixed;
+        left: 18px;
+        bottom: max(14px, env(safe-area-inset-bottom));
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        font-size: 11px;
+        letter-spacing: 0.04em;
+        color: #9c5a66;
+        pointer-events: none;
+        user-select: none;
+        white-space: nowrap;
+      }
+      .bar {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: max(14px, env(safe-area-inset-bottom));
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: min(94vw, 680px);
+        padding: 10px 12px;
+        background: var(--panel);
+        border: 1px solid var(--panel-line);
+        border-radius: 14px;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+      .bar button {
+        min-height: 40px;
+        min-width: 44px;
+        padding: 0 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        background: rgba(255, 46, 77, 0.10);
+        color: var(--ink);
+        border: 1px solid var(--panel-line);
+        border-radius: 9px;
+        font: 600 13px/1 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        letter-spacing: 0.06em;
+        cursor: pointer;
+      }
+      .bar button:hover { background: rgba(255, 46, 77, 0.22); }
+      .bar button[aria-pressed="true"] {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      .bar button svg { width: 15px; height: 15px; flex: none; }
+      .ctl {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 0 6px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        color: var(--ink-dim);
+        white-space: nowrap;
+      }
+      .ctl input[type="range"] {
+        width: 92px;
+        min-height: 40px;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+      .hint {
+        position: fixed;
+        right: 18px;
+        top: max(14px, env(safe-area-inset-top));
+        font-size: 12px;
+        letter-spacing: 0.1em;
+        color: var(--ink-dim);
+        text-align: right;
+        pointer-events: none;
+        user-select: none;
+        line-height: 1.9;
+      }
+      @media (max-width: 1150px) {
+        .readout { display: none; }
+      }
+      @media (max-width: 560px) {
+        .hint {
+          top: auto;
+          bottom: calc(max(10px, env(safe-area-inset-bottom)) + 58px);
+          right: 12px;
+          font-size: 11px;
+          line-height: 1.7;
+          text-shadow: 0 1px 6px rgba(0,0,0,0.85);
+        }
+        .caption { top: max(10px, env(safe-area-inset-top)); left: 12px; }
+        .caption h1 { font-size: 13px; }
+        .caption p { display: none; }
+        .bar {
+          flex-wrap: nowrap;
+          gap: 5px;
+          max-width: 97vw;
+          padding: 6px 7px;
+          border-radius: 10px;
+          bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .bar button {
+          min-height: 34px;
+          min-width: 0;
+          padding: 0 7px;
+          gap: 4px;
+          border-radius: 7px;
+          font-size: 11px;
+          letter-spacing: 0;
+          white-space: nowrap;
+          flex: none;
+        }
+        .bar button svg { width: 12px; height: 12px; }
+        .ctl {
+          gap: 3px;
+          min-height: 34px;
+          padding: 0 1px;
+          font-size: 10px;
+          letter-spacing: 0;
+          flex: none;
+        }
+        .ctl input[type="range"] { width: 34px; min-height: 34px; }
+      }
+      @media (max-width: 380px) {
+        .bar button { padding: 0 5px; font-size: 10.5px; }
+        .ctl input[type="range"] { width: 28px; }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage" aria-label="由 ASCII 字符组成的深红色眼睛动画，它会跟随你的手指滑动并眨眼"></canvas>
+    <div class="vignette"></div>
+
+    <div class="caption">
+      <h1>EYE&nbsp;·&nbsp;CRIMSON</h1>
+      <p>3D SPHERICAL INK ASCII — 12,432 GLYPHS</p>
+    </div>
+
+    <div class="hint">按住滑动 — 它会跟着你的手指看<br />点按画面 — 触发故障</div>
+
+    <div class="readout" id="readout">[MOUSE] x=0000 y=0000 | yaw=+0.00 pitch=+0.00 | pupil=1.00</div>
+
+    <div class="bar" role="group" aria-label="效果控制">
+      <button id="btnPause" type="button" aria-pressed="false" title="暂停 / 播放">
+        <svg id="icoPause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="2.5" y="2" width="4" height="12" rx="1"/><rect x="9.5" y="2" width="4" height="12" rx="1"/></svg>
+        <svg id="icoPlay" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="display:none"><path d="M4 2.2v11.6c0 .9 1 1.5 1.8 1L14 9a1.15 1.15 0 0 0 0-2L5.8 1.3C5 .8 4 1.3 4 2.2Z"/></svg>
+        <span id="pauseLabel">暂停</span>
+      </button>
+      <button id="btnGlitch" type="button">故障爆发</button>
+      <button id="btnGaze" type="button" aria-pressed="true">注视跟随</button>
+      <button id="btnGyro" type="button" aria-pressed="false">倾斜跟随</button>
+      <label class="ctl">故障
+        <input id="rngGlitch" type="range" min="0" max="100" value="55" aria-label="故障强度" />
+      </label>
+      <label class="ctl">密度
+        <input id="rngDensity" type="range" min="0" max="100" value="55" aria-label="字符密度" />
+      </label>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+        var canvas = document.getElementById("stage");
+        var ctx = canvas.getContext("2d");
+        var readout = document.getElementById("readout");
+
+        var RAMP = " .·:;+*x%#@";            // brightness -> character
+
+        // ---- strict 3-tone system, as in the reference program ----
+        // sclera & highlight: neutral gray ramp (black -> white)
+        // iris & veins:       crimson ramp (black -> blood red)
+        function buildPalette(stops) {
+          var N = 48, out = [];
+          for (var i = 0; i < N; i++) {
+            var b = i / (N - 1), s = 0;
+            while (s < stops.length - 2 && b > stops[s + 1][0]) s++;
+            var a = stops[s], c = stops[s + 1];
+            var f = (b - a[0]) / Math.max(0.0001, c[0] - a[0]);
+            out.push("rgb(" +
+              Math.round(a[1] + (c[1] - a[1]) * f) + "," +
+              Math.round(a[2] + (c[2] - a[2]) * f) + "," +
+              Math.round(a[3] + (c[3] - a[3]) * f) + ")");
+          }
+          return out;
+        }
+        var PAL_GRAY = buildPalette([
+          [0.00, 6, 6, 6],
+          [0.30, 62, 62, 62],
+          [0.55, 122, 122, 122],
+          [0.78, 182, 182, 182],
+          [1.00, 246, 246, 246]
+        ]);
+        var PAL_RED = buildPalette([
+          [0.00, 10, 2, 4],
+          [0.20, 52, 7, 14],
+          [0.45, 122, 14, 29],
+          [0.68, 188, 25, 47],
+          [0.86, 232, 52, 78],
+          [1.00, 255, 118, 128]
+        ]);
+
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        var W = 0, H = 0, cols = 0, rows = 0, cellW = 0, cellH = 0, fontPx = 0;
+        var density = 0.55;
+        var isNarrow = false;
+
+        function resize() {
+          var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          W = window.innerWidth; H = window.innerHeight;
+          isNarrow = W <= 600;
+          canvas.width = Math.round(W * dpr);
+          canvas.height = Math.round(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          // reference program renders a 168x74 glyph grid; the default
+          // density lands on ~168 columns
+          var targetCols = Math.round(80 + density * 160);
+          cellW = W / targetCols;
+          fontPx = cellW / 0.6;               // monospace advance ≈ 0.6em
+          cellH = fontPx * 1.02;
+          cols = Math.ceil(W / cellW);
+          rows = Math.ceil(H / cellH);
+          ctx.font = "600 " + fontPx + "px ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace";
+          ctx.textBaseline = "top";
+        }
+        window.addEventListener("resize", resize);
+
+        // ---------- state ----------
+        var running = true;
+        var gazeOn = true;
+        var gyroOn = false;
+        var tilt = { x: 0, y: 0 };            // device tilt, -1..1
+        var glitchLevel = 0.55;
+        var pointer = { x: -999, y: -999, t: -10 };
+        var gaze = { x: 0, y: 0 };            // smoothed, in eye units
+        var pupilScale = 1.0;                 // smoothed pupil dilation
+        var blinkStart = -10, nextBlink = 1.6;
+        var burstUntil = -10;                 // manual glitch burst deadline
+        var nextSpike = 2.5;                  // next random glitch spike
+        var spikeUntil = -10;
+
+        function hash(x, y, z) {
+          var n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+          return n - Math.floor(n);
+        }
+        function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+        function fmt(v) { return (v < 0 ? "-" : "+") + Math.abs(v).toFixed(2); }
+        function pad4(v) { var s = String(Math.max(0, Math.round(v))); while (s.length < 4) s = "0" + s; return s; }
+
+        function blinkOpen(t) {
+          var d = t - blinkStart;
+          if (d < 0 || d > 0.34) return 1;
+          var p = d / 0.34;                    // 0..1
+          var close = p < 0.42 ? (p / 0.42) : (1 - (p - 0.42) / 0.58);
+          close = close * close * (3 - 2 * close);
+          return 1 - 0.94 * close;
+        }
+
+        var IRIS_R = 0.42;
+
+        function render(now) {
+          var t = now / 1000;
+
+          // --- gaze target ---
+          var gx = 0, gy = 0;
+          var idleFor = t - pointer.t;
+          var pointerLive = gazeOn && pointer.x > -100 && idleFor < 3.5;
+          if (gyroOn) {
+            gx = tilt.x * 0.38;
+            gy = tilt.y * 0.13;
+          } else if (pointerLive) {
+            gx = clamp((pointer.x / W - 0.5) * 2, -1, 1) * 0.38;
+            gy = clamp((pointer.y / H - 0.5) * 2, -1, 1) * 0.13;
+          } else if (!reduced) {
+            gx = 0.28 * Math.sin(t * 0.37) + 0.13 * Math.sin(t * 0.83 + 1.7);
+            gy = 0.08 * Math.sin(t * 0.53 + 0.6) + 0.04 * Math.sin(t * 1.31);
+          }
+          gaze.x += (gx - gaze.x) * 0.07;
+          gaze.y += (gy - gaze.y) * 0.07;
+
+          // --- pupil size: contracts when the cursor comes close to the
+          // eye, dilates when it is far (0.68x .. 1.12x in the reference)
+          var targetScale;
+          if (pointerLive || gyroOn) {
+            var srcX = gyroOn ? (0.5 + tilt.x * 0.5) : pointer.x / W;
+            var srcY = gyroOn ? (0.5 + tilt.y * 0.5) : pointer.y / H;
+            var dd = Math.sqrt(Math.pow(srcX - 0.5, 2) + Math.pow(srcY - 0.5, 2)) * 2;
+            targetScale = 0.70 + 0.42 * clamp(dd, 0, 1);
+          } else {
+            targetScale = 1.02 + 0.05 * Math.sin(t * 0.5);
+          }
+          pupilScale += (targetScale - pupilScale) * 0.06;
+          var pupilR = Math.min(0.23 * pupilScale, IRIS_R - 0.09);
+
+          // --- blink scheduling ---
+          if (t > nextBlink) {
+            blinkStart = t;
+            nextBlink = t + 2.2 + Math.random() * 3.4;
+          }
+          var open = blinkOpen(t);
+          // looking down presses the upper lid down, as in the reference
+          var openEff = open * (1 - 0.48 * clamp(gaze.y / 0.13, 0, 1));
+
+          // --- glitch amount ---
+          if (!reduced && t > nextSpike) {
+            spikeUntil = t + 0.12 + Math.random() * 0.3;
+            nextSpike = t + 1.2 + Math.random() * (4.5 - glitchLevel * 3);
+          }
+          var g = 0;
+          if (t < burstUntil) g = 1;
+          else if (t < spikeUntil) g = 0.35 + glitchLevel * 0.65;
+          g *= (0.25 + glitchLevel * 0.95);
+          if (reduced) g = (t < burstUntil) ? 0.7 : 0;
+
+          var frame = Math.floor(t * 24);
+
+          var irisCx = gaze.x, irisCy = gaze.y;
+          var pupilCx = gaze.x * 1.06, pupilCy = gaze.y * 1.06;
+          var veinOx = gaze.x * 0.38, veinOy = gaze.y * 0.38;
+          // corneal glint: rides inside the pupil, slightly above centre
+          var hlX = pupilCx - 0.03, hlY = pupilCy - 0.075;
+
+          ctx.fillStyle = "#030102";
+          ctx.fillRect(0, 0, W, H);
+
+          var cx = cols / 2, cy = rows / 2;
+          // pixels per eye-unit: almond ~2.6 wide x 1 tall, nearly
+          // filling the frame width like the reference window
+          var unit = isNarrow ? Math.min(W * 0.54, H * 0.68) : Math.min(W * 0.38, H * 0.55);
+
+          // per-row glitch shift (in cells)
+          var rowShift = new Array(rows);
+          for (var r0 = 0; r0 < rows; r0++) {
+            rowShift[r0] = (g > 0.05 && hash(r0, 7, frame) < g * 0.30)
+              ? Math.round((hash(r0, 13, frame) - 0.5) * 14 * g) : 0;
+          }
+
+          for (var row = 0; row < rows; row++) {
+            var shift = rowShift[row];
+            var yPx = row * cellH;
+            for (var col = 0; col < cols; col++) {
+              var sc = col + shift;
+              var ex = (sc - cx) * cellW / unit;
+              var ey = (row - cy) * cellH / unit;
+
+              // flat almond: lens of two circles, ~2.6x as wide as tall,
+              // pointed corners, upper lid hanging lower than the lower
+              var eyB = ey / Math.max(openEff, 0.06);
+              var dTop = Math.sqrt(ex * ex + (eyB - 1.52) * (eyB - 1.52));
+              var dBot = Math.sqrt(ex * ex + (eyB + 1.38) * (eyB + 1.38));
+              var shape = Math.max(dTop, dBot) - 1.94;   // <0 inside eye
+
+              var b = 0;         // brightness 0..1
+              var pal = PAL_RED; // palette for this cell
+
+              if (shape < 0) {
+                var edgeDist = -shape;
+                var ix = ex - irisCx, iy = ey - irisCy;
+                var di = Math.sqrt(ix * ix + iy * iy);
+                var px2 = ex - pupilCx, py2 = ey - pupilCy;
+                var dp = Math.sqrt(px2 * px2 + py2 * py2);
+
+                if (dp < pupilR) {
+                  // ===== pupil: a dead-black hole, no texture at all.
+                  // Only the small blocky corneal glint floats in it.
+                  var hdx = ex - hlX, hdy = ey - hlY;
+                  var hd = Math.sqrt(hdx * hdx + hdy * hdy);
+                  if (hd < 0.038) { b = 1.0; pal = PAL_GRAY; }
+                  else if (hd < 0.072 && hash(col, row, 11) > 0.45) { b = 0.55; pal = PAL_GRAY; }
+                  else b = 0;
+                } else if (di < IRIS_R) {
+                  // ===== iris: crimson radial fibres on a curved disc.
+                  // Bright/dark spokes alternate hard (xerox contrast),
+                  // a raised collarette ridge, crypt pits, and the dark
+                  // limbal ring where the iris dives under the cornea.
+                  pal = PAL_RED;
+                  var ang = Math.atan2(iy, ix);
+                  var rr = clamp((di - pupilR) / (IRIS_R - pupilR), 0, 1);
+                  var warp = 2.2 * Math.sin(ang * 5 - t * 0.2) + 1.2 * Math.sin(ang * 11 + 1.3);
+                  var fib1 = 0.5 + 0.5 * Math.sin(ang * 46 + warp + di * 26 - t * 0.3);
+                  var fib2 = 0.5 + 0.5 * Math.sin(ang * 110 - warp * 1.6 - di * 48);
+                  var sector = hash(Math.floor((ang + Math.PI) * 36.4), 7, 0);
+                  var lightI = clamp(0.95 - 0.28 * (iy / IRIS_R) - 0.14 * (ix / IRIS_R), 0.62, 1.18);
+                  var prof = 0.34 + 0.38 * Math.sin(rr * Math.PI * 0.85);
+                  var ridge = 0.22 * Math.exp(-Math.pow(rr - 0.32, 2) / 0.005);
+                  b = (prof + ridge) * lightI
+                    + 0.30 * fib1 * (1 - rr * 0.25)
+                    + 0.12 * fib2
+                    + 0.16 * (sector - 0.5);
+                  if (sector < 0.34 && rr > 0.45) b -= 0.13 * (0.34 - sector) / 0.34 * Math.sin(rr * Math.PI);
+                  b *= 0.72 + 0.28 * clamp((di - pupilR) / 0.045, 0, 1);
+                  b *= 0.25 + 0.75 * clamp((IRIS_R - di) / 0.055, 0, 1);
+                } else {
+                  // ===== sclera: GRAY, lit like a sphere. A bright
+                  // horizontal band across the middle (light striking
+                  // the ball), sinking to near-black at the corners and
+                  // toward the lid edges. Fine horizontal striations.
+                  pal = PAL_GRAY;
+                  var u = ex / 1.30, v = ey / 0.55;
+                  var sph = Math.max(0, 1 - u * u * 0.62 - v * v * 0.85);
+                  b = 0.10 + 0.95 * Math.pow(sph, 0.75);
+                  b *= 0.92 + 0.08 * Math.sin(row * 1.7 + Math.sin(col * 0.35) * 0.8);
+                  b *= clamp(1 - Math.pow(Math.abs(ex) / 1.28, 4) * 0.55, 0.35, 1);
+                  // dark arc sweeping down the right side (the ball's
+                  // terminator shadow in the reference frame)
+                  if (ex > irisCx) {
+                    var dax = ex - irisCx * 0.6;
+                    var da = Math.sqrt(dax * dax + ey * ey);
+                    var arc = Math.exp(-Math.pow((da - 0.82) / 0.075, 2));
+                    b *= 1 - 0.55 * arc;
+                  }
+                  // sparse crimson veins crawling in from the corners
+                  var vx = ex - veinOx, vy = ey - veinOy;
+                  var vein = Math.pow(0.5 + 0.5 * Math.sin(vx * 8 + Math.sin(vy * 13) * 2.4 + 1.3), 10)
+                           + Math.pow(0.5 + 0.5 * Math.sin(vy * 16 - vx * 5 + 0.7), 14);
+                  if (vein > 0.85 && Math.abs(ex) > 0.45) { b = 0.16 + 0.30 * vein; pal = PAL_RED; }
+                }
+
+                // shadow the upper lid casts over ball, iris and all:
+                // deepest right under the lash line, socket-anchored
+                if (dp >= pupilR || b > 0) {
+                  if (ey < 0.03) b *= 1 - 0.52 * Math.exp(-edgeDist / 0.14);
+                  else b *= 1 - 0.22 * Math.exp(-edgeDist / 0.09);
+                }
+
+                // lash line just inside the boundary: heavy on top,
+                // a softer wet line below
+                if (b > 0 && shape > -0.07) {
+                  var rimT = 1 + shape / 0.07;
+                  if (ey < 0) b = Math.max(b * 0.35, 0.10 + 0.30 * rimT);
+                  else b = Math.max(b, 0.08 + 0.22 * rimT);
+                } else if (ey > 0 && shape > -0.15 && b > 0) {
+                  // tear meniscus glinting along the lower lid
+                  b = Math.max(b, 0.20 * (1 - (-shape - 0.07) / 0.08));
+                }
+              } else {
+                // ===== outside: the living black around the eye =====
+                // An ambient character field fills the darkness so the
+                // background is never dead: slow waves of dim glyphs
+                // breathe diagonally across the frame, patches of them
+                // crawl and fade like xerox grain, and sparse crimson
+                // ash glyphs drift upward. Kept very dark (peak ~0.17)
+                // in the same strict gray/crimson tones, so the eye
+                // still floats out of the black. Frozen when the user
+                // prefers reduced motion; flares slightly in a glitch.
+                var bt = reduced ? 8 : t;
+                var aw = 0.5
+                  + 0.30 * Math.sin(col * 0.14 + bt * 0.30 + Math.sin(row * 0.10 - bt * 0.21) * 1.7)
+                  + 0.26 * Math.sin((col - row) * 0.055 - bt * 0.16)
+                  + 0.18 * Math.sin(row * 0.21 - bt * 0.42 + col * 0.03);
+                var amb = isNarrow
+                  ? Math.pow(clamp(aw, 0, 1), 1.55) * 0.30
+                  : Math.pow(clamp(aw, 0, 1), 2.0) * 0.14;
+                amb *= 0.55 + 0.70 * hash(col >> 1, row >> 1, Math.floor(bt * 1.5));
+                amb *= 1 + g * 1.2;
+                b = amb;
+                pal = hash(col, row, 3) < 0.18 ? PAL_RED : PAL_GRAY;
+                // rising ash: a scrolled hash grid, a few cells at a
+                // time flare up as crimson embers and climb
+                var er = row + Math.floor(bt * 2.2);
+                var ec = col + Math.round(Math.sin((row + bt * 2.2) * 0.3) * 1);
+                if (hash(ec, er, 21) > (isNarrow ? 0.9962 : 0.9985)) {
+                  var eb = (isNarrow ? 0.42 : 0.34) + 0.30 * hash(ec, er, 22);
+                  if (eb > b) { b = eb; pal = PAL_RED; }
+                }
+
+                // ===== the socket the eye floats in (over the field) =====
+                var h0 = hash(col, row, 9);
+                if (eyB < -0.02 && shape < 0.34) {
+                  // the upper lid itself: a thick black mass with a
+                  // dark-crimson gradient, the eye vanishing under it
+                  var lidB = 0.085 * (1 - shape / 0.34) + 0.02 * h0;
+                  if (lidB > b) { b = lidB; pal = PAL_RED; }
+                  if (shape > 0.36 && shape < 0.46) b = Math.max(b, 0.055); // crease echo
+                } else if (ey > 0.02 && shape < 0.95) {
+                  // scattered pale speckles spilling below the lower
+                  // lid, denser toward the lower-left, fading out
+                  var th = 0.93 - 0.22 * Math.exp(-shape / 0.35) - 0.07 * clamp(-ex, 0, 1);
+                  if (h0 > th) {
+                    var spB = (0.22 + 0.5 * hash(col, row, 4)) * Math.exp(-shape / 0.45);
+                    if (spB > b) { b = spB; pal = PAL_GRAY; }
+                  } else if (h0 < 0.012) { b = Math.max(b, 0.05); pal = PAL_RED; }
+                } else {
+                  // sparse dark-red xerox grain across the black
+                  if (h0 < (isNarrow ? 0.034 : 0.016)) b = Math.max(b, (isNarrow ? 0.06 : 0.035) + 0.045 * hash(col, row, 6));
+                  if (shape < 0.5) b = Math.max(b, 0.05 * Math.exp(-shape / 0.2));
+                }
+              }
+
+              // xerox grain: fine per-cell flicker over everything
+              if (b > 0) b += (hash(col, row, frame >> 1) - 0.5) * 0.055;
+
+              // glitch: random cell corruption
+              if (g > 0.05 && hash(col, row, frame) < g * 0.06) {
+                b = 0.35 + 0.65 * hash(row, col, frame + 9);
+                pal = PAL_RED;
+              }
+              if (b <= 0.03) continue;
+
+              var idx = clamp(Math.floor(b * (RAMP.length - 1) + (hash(col, row, frame >> 1) - 0.5) * 0.9), 1, RAMP.length - 1);
+              var ch = RAMP.charAt(idx);
+              if (ch === " ") continue;
+              var pi = clamp(Math.floor(b * (pal.length - 1)), 0, pal.length - 1);
+              ctx.fillStyle = pal[pi];
+              ctx.fillText(ch, col * cellW, yPx);
+            }
+          }
+
+          // terminal-style status line, as printed by the reference program
+          if ((frame & 7) === 0 && readout) {
+            var mx = pointer.x > -100 ? pointer.x : W / 2 + gaze.x / 0.38 * W / 2;
+            var my = pointer.x > -100 ? pointer.y : H / 2 + gaze.y / 0.13 * H / 2;
+            readout.textContent = "[MOUSE] x=" + pad4(mx) + " y=" + pad4(my) +
+              " | yaw=" + fmt(gaze.x / 0.38 * 0.55) +
+              " pitch=" + fmt(gaze.y / 0.13 * 0.5) +
+              " | pupil=" + pupilScale.toFixed(2) +
+              (pupilScale < 0.82 ? " [OVERDRIVE]" : "");
+          }
+
+          if (running) requestAnimationFrame(render);
+        }
+
+        // ---------- interaction ----------
+        function setPointer(e) {
+          var p = (e.touches && e.touches[0]) ? e.touches[0] : e;
+          pointer.x = p.clientX; pointer.y = p.clientY;
+          pointer.t = performance.now() / 1000;
+        }
+        window.addEventListener("pointermove", setPointer, { passive: true });
+        window.addEventListener("pointerdown", function (e) {
+          setPointer(e);
+          if (e.target === canvas) burst();
+        });
+        // touch drag: keep the gaze glued to the finger while it slides
+        window.addEventListener("touchmove", setPointer, { passive: true });
+        window.addEventListener("touchstart", setPointer, { passive: true });
+
+        // device tilt (gyroscope) gaze source
+        window.addEventListener("deviceorientation", function (e) {
+          if (e.gamma == null || e.beta == null) return;
+          tilt.x = clamp(e.gamma / 26, -1, 1);
+          tilt.y = clamp((e.beta - 42) / 26, -1, 1);
+        });
+
+        function burst() {
+          burstUntil = performance.now() / 1000 + 0.45;
+          blinkStart = performance.now() / 1000;
+        }
+
+        var btnPause = document.getElementById("btnPause");
+        var icoPause = document.getElementById("icoPause");
+        var icoPlay = document.getElementById("icoPlay");
+        var pauseLabel = document.getElementById("pauseLabel");
+        btnPause.addEventListener("click", function () {
+          running = !running;
+          btnPause.setAttribute("aria-pressed", String(!running));
+          icoPause.style.display = running ? "" : "none";
+          icoPlay.style.display = running ? "none" : "";
+          pauseLabel.textContent = running ? "暂停" : "播放";
+          if (running) requestAnimationFrame(render);
+        });
+
+        document.getElementById("btnGlitch").addEventListener("click", burst);
+
+        var btnGaze = document.getElementById("btnGaze");
+        btnGaze.addEventListener("click", function () {
+          gazeOn = !gazeOn;
+          btnGaze.setAttribute("aria-pressed", String(gazeOn));
+        });
+
+        var btnGyro = document.getElementById("btnGyro");
+        function setGyro(on) {
+          gyroOn = on;
+          btnGyro.setAttribute("aria-pressed", String(gyroOn));
+        }
+        btnGyro.addEventListener("click", function () {
+          if (gyroOn) { setGyro(false); return; }
+          // iOS requires a user-gesture permission request for motion sensors
+          if (typeof DeviceOrientationEvent !== "undefined" &&
+              typeof DeviceOrientationEvent.requestPermission === "function") {
+            DeviceOrientationEvent.requestPermission().then(function (res) {
+              if (res === "granted") setGyro(true);
+            }).catch(function () { /* permission denied: stay off */ });
+          } else {
+            setGyro(true);
+          }
+        });
+
+        document.getElementById("rngGlitch").addEventListener("input", function (e) {
+          glitchLevel = e.target.value / 100;
+        });
+        document.getElementById("rngDensity").addEventListener("input", function (e) {
+          density = e.target.value / 100;
+          resize();
+        });
+
+        resize();
+        requestAnimationFrame(render);
+      })();
+    </script>
+  </body>
+</html>
