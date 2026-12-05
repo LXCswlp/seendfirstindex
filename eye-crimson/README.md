@@ -1,5 +1,13 @@
 # Eye - Crimson
 
+## 在线使用
+
+直接在浏览器输入下面的网址就能打开（手机、电脑都能用，手机会自动进入手机版）：
+
+https://lxcswlp.github.io/seendfirstindex/eye-crimson/
+
+> 本仓库开启 GitHub Pages 后，也可以在 https://lxcswlp.github.io/eye-crimson/ 打开。
+
 哥特风 ASCII 眼睛：黑底之上，绯红与灰白字符拼成的 3D 球面眼睛，会跟随注视、眨眼、故障闪烁。
 
 原型是 TikTok @larpmde 的 `Eye - Crimson` 程序（168×74 字符网格，共 12,432 glyphs，60 FPS，

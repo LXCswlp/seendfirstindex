@@ -288,17 +288,17 @@
           var idleFor = t - pointer.t;
           var pointerLive = gazeOn && pointer.x > -100 && idleFor < 3.5;
           if (gyroOn) {
-            gx = tilt.x * 0.38;
-            gy = tilt.y * 0.13;
+            gx = tilt.x * 0.68;
+            gy = tilt.y * 0.30;
           } else if (pointerLive) {
-            gx = clamp((pointer.x / W - 0.5) * 2, -1, 1) * 0.38;
-            gy = clamp((pointer.y / H - 0.5) * 2, -1, 1) * 0.13;
+            gx = clamp((pointer.x / W - 0.5) * 2, -1, 1) * 0.68;
+            gy = clamp((pointer.y / H - 0.5) * 2, -1, 1) * 0.30;
           } else if (!reduced) {
-            gx = 0.28 * Math.sin(t * 0.37) + 0.13 * Math.sin(t * 0.83 + 1.7);
-            gy = 0.08 * Math.sin(t * 0.53 + 0.6) + 0.04 * Math.sin(t * 1.31);
+            gx = 0.48 * Math.sin(t * 0.37) + 0.22 * Math.sin(t * 0.83 + 1.7);
+            gy = 0.16 * Math.sin(t * 0.53 + 0.6) + 0.07 * Math.sin(t * 1.31);
           }
-          gaze.x += (gx - gaze.x) * 0.07;
-          gaze.y += (gy - gaze.y) * 0.07;
+          gaze.x += (gx - gaze.x) * 0.30;
+          gaze.y += (gy - gaze.y) * 0.30;
 
           // --- pupil size: contracts when the cursor comes close to the
           // eye, dilates when it is far (0.68x .. 1.12x in the reference)
@@ -321,7 +321,7 @@
           }
           var open = blinkOpen(t);
           // looking down presses the upper lid down, as in the reference
-          var openEff = open * (1 - 0.48 * clamp(gaze.y / 0.13, 0, 1));
+          var openEff = open * (1 - 0.48 * clamp(gaze.y / 0.30, 0, 1));
 
           // --- glitch amount ---
           if (!reduced && t > nextSpike) {
@@ -530,11 +530,11 @@
 
           // terminal-style status line, as printed by the reference program
           if ((frame & 7) === 0 && readout) {
-            var mx = pointer.x > -100 ? pointer.x : W / 2 + gaze.x / 0.38 * W / 2;
-            var my = pointer.x > -100 ? pointer.y : H / 2 + gaze.y / 0.13 * H / 2;
+            var mx = pointer.x > -100 ? pointer.x : W / 2 + gaze.x / 0.68 * W / 2;
+            var my = pointer.x > -100 ? pointer.y : H / 2 + gaze.y / 0.30 * H / 2;
             readout.textContent = "[MOUSE] x=" + pad4(mx) + " y=" + pad4(my) +
-              " | yaw=" + fmt(gaze.x / 0.38 * 0.55) +
-              " pitch=" + fmt(gaze.y / 0.13 * 0.5) +
+              " | yaw=" + fmt(gaze.x / 0.68 * 0.55) +
+              " pitch=" + fmt(gaze.y / 0.30 * 0.5) +
               " | pupil=" + pupilScale.toFixed(2) +
               (pupilScale < 0.82 ? " [OVERDRIVE]" : "");
           }
