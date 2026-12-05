@@ -322,9 +322,13 @@
           return 1 - 0.94 * close;
         }
 
-        // iris base disc: kept modest (0.35) so that when the eye
-        // turns, the disc stops swallowing the sclera and its veins
-        var IRIS_R = 0.35;
+        // iris base disc: 0.27 now (was 0.42, then 0.35 — still read
+        // as a solid plate sliding over the sclera). Shrinking alone
+        // was not enough, so the disc's outer rim is also broken up
+        // per-cell (rimDrop below) and the vein field is drawn OVER
+        // the disc's outer annulus: veins can no longer be swallowed
+        // by the disc, at any gaze angle.
+        var IRIS_R = 0.27;
 
         function render(now) {
           var t = now / 1000;
@@ -358,7 +362,7 @@
             targetScale = 1.02 + 0.05 * Math.sin(t * 0.5);
           }
           pupilScale += (targetScale - pupilScale) * 0.06;
-          var pupilR = Math.min(0.20 * pupilScale, IRIS_R - 0.09);
+          var pupilR = Math.min(0.155 * pupilScale, IRIS_R - 0.075);
 
           // --- blink scheduling ---
           if (t > nextBlink) {
@@ -428,6 +432,25 @@
                 var px2 = ex - pupilCx, py2 = ey - pupilCy;
                 var dp = Math.sqrt(px2 * px2 + py2 * py2);
 
+                // vein field for this cell, computed BEFORE the
+                // pupil/iris/sclera split so the same field can be
+                // drawn over the iris rim as well as on the sclera —
+                // previously veins only existed in the sclera branch,
+                // so any cell the iris disc covered lost its vein.
+                var vx = ex - veinOx, vy = ey - veinOy;
+                var vein = Math.pow(0.5 + 0.5 * Math.sin(vx * 8 + Math.sin(vy * 13) * 2.4 + 1.3), 10)
+                         + Math.pow(0.5 + 0.5 * Math.sin(vy * 16 - vx * 5 + 0.7), 14);
+
+                // broken rim: toward the disc's outer edge an
+                // increasing share of cells fall through to sclera
+                // rendering, so the disc no longer has a hard solid
+                // circular edge that cuts veins off as it slides.
+                var rimDrop = false;
+                if (di >= IRIS_R * 0.72 && di < IRIS_R) {
+                  var rimF = (di / IRIS_R - 0.72) / 0.28;
+                  rimDrop = hash(col, row, 31) < rimF * rimF * 0.62;
+                }
+
                 if (dp < pupilR) {
                   // ===== pupil: a dead-black hole, no texture at all.
                   // Only the small blocky corneal glint floats in it.
@@ -436,7 +459,7 @@
                   if (hd < 0.038) { b = 1.0; pal = PAL_GRAY; }
                   else if (hd < 0.072 && hash(col, row, 11) > 0.45) { b = 0.55; pal = PAL_GRAY; }
                   else b = 0;
-                } else if (di < IRIS_R) {
+                } else if (di < IRIS_R && !rimDrop) {
                   // ===== iris: crimson radial fibres on a curved disc.
                   // Bright/dark spokes alternate hard (xerox contrast),
                   // a raised collarette ridge, crypt pits, and the dark
@@ -458,6 +481,10 @@
                   if (sector < 0.34 && rr > 0.45) b -= 0.13 * (0.34 - sector) / 0.34 * Math.sin(rr * Math.PI);
                   b *= 0.72 + 0.28 * clamp((di - pupilR) / 0.045, 0, 1);
                   b *= 0.25 + 0.75 * clamp((IRIS_R - di) / 0.055, 0, 1);
+                  // veins run OVER the disc's outer annulus as darker
+                  // crimson lines, continuous with the sclera veins —
+                  // the disc can slide anywhere without cutting them
+                  if (vein > 0.92 && di > IRIS_R * 0.55) b = 0.15 + 0.17 * vein;
                 } else {
                   // ===== sclera: GRAY, lit like a sphere. A bright
                   // horizontal band across the middle (light striking
@@ -478,9 +505,8 @@
                     b *= 1 - 0.55 * arc;
                   }
                   // sparse crimson veins crawling in from the corners
-                  var vx = ex - veinOx, vy = ey - veinOy;
-                  var vein = Math.pow(0.5 + 0.5 * Math.sin(vx * 8 + Math.sin(vy * 13) * 2.4 + 1.3), 10)
-                           + Math.pow(0.5 + 0.5 * Math.sin(vy * 16 - vx * 5 + 0.7), 14);
+                  // (vein field precomputed above the branch split, so
+                  // rimDrop cells landing here keep their veins too)
                   if (vein > 0.85 && Math.abs(ex) > 0.30) { b = 0.16 + 0.30 * vein; pal = PAL_RED; }
                 }
 
